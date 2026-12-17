@@ -16,10 +16,42 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm install
-      - run: npx cap add android
-      - name: Add permissions
+      - name: Bundle offline OCR
         run: |
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          mkdir -p www/ocr/core www/ocr/lang
+          cp node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js/dist/tesseract.min.js www/ocr/
+          cp node_modules/tesseract.js-core/*.wasm.js www/ocr/core/
+          cp node_modules/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz www/ocr/lang/
+      - run: npx cap add android
+      - name: Add native alarm code
+        run: |
+          python3 - <<'PY'
+          import re,os
+          t=open('native-src.txt',encoding='utf-8').read()
+          d='android/app/src/main/java/com/classalert/app'
+          os.makedirs(d,exist_ok=True)
+          for m in re.finditer(r'//// FILE: (\S+)\n(.*?)(?=//// FILE: |\Z)',t,re.S):
+              open('native_patch.py' if m.group(1).endswith('.py') else d+'/'+m.group(1),'w',encoding='utf-8').write(m.group(2))
+          PY
+          python3 native_patch.py
+      - name: Make alert sounds
+        run: |
+          python3 - <<'PY'
+          import wave,struct,math,os
+          d='android/app/src/main/res/raw';os.makedirs(d,exist_ok=True)
+          def w(n,segs):
+              fr=22050;b=bytearray()
+              for f,t,a in segs:
+                  k=int(fr*t)
+                  for i in range(k):
+                      e=min(1,i/200,(k-i)/200)
+                      v=0 if f==0 else a*e*math.sin(2*math.pi*f*i/fr)
+                      b+=struct.pack('<h',int(v*30000))
+              x=wave.open(d+'/'+n+'.wav','wb');x.setnchannels(1);x.setsampwidth(2);x.setframerate(fr);x.writeframes(bytes(b));x.close()
+          w('bell',[(880,.5,1),(0,.1,0),(1320,.9,.8),(0,.8,0)]*2)
+          w('alarm',[(1000,.2,1),(0,.1,0),(1000,.2,1),(0,.1,0),(1000,.2,1),(0,.5,0)]*3)
+          w('beep',[(1200,.15,1),(0,.15,0)]*4)
+          PY
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
