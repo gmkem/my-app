@@ -2,168 +2,165 @@
 <html lang="th"><head><meta charset="utf-8"><title>คาบต่อไป</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{--bg:#eef1f7;--sf:#fff;--tx:#0f1b2d;--mu:#667089;--ln:#dde2ee;--ac:#2f5bff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#070b14;--sf:#111827;--tx:#eef2fb;--mu:#8b95b0;--ln:#1f2937;--ac:#6d8bff;color-scheme:dark}}
+:root{--bg:#f1f3fa;--sf:#fff;--tx:#10162b;--mu:#6a738f;--ln:#e1e5f1;--ac:#3a5bff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#080c1a;--sf:#121830;--tx:#eef1fc;--mu:#8e98b8;--ln:#1d2547;--ac:#7b93ff;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans Thai','Sarabun',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:max(env(safe-area-inset-top),14px) 16px 110px}
 button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
-h1{margin:0;font-size:24px;font-weight:800}#clock{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
-.pills{display:flex;gap:8px}.pill{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:8px 14px;font-size:13px;font-weight:600}
-.hero{border-radius:32px;padding:24px 20px 28px;color:#fff;text-align:center;background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));box-shadow:0 22px 44px -20px var(--c)}
+main{max-width:560px;margin:0 auto;padding:max(env(safe-area-inset-top),16px) 16px 120px}
+.pg{display:none}.pg.on{display:block}
+header{margin-bottom:16px}h1{margin:0;font-size:26px;font-weight:800}.sub{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.hero{border-radius:34px;padding:22px 18px 26px;color:#fff;text-align:center;background:linear-gradient(155deg,var(--c),color-mix(in srgb,var(--c) 50%,#000));box-shadow:0 26px 50px -24px var(--c)}
 .hero small{font-size:14px;opacity:.85}
-.ring{position:relative;width:min(62vw,240px);aspect-ratio:1;margin:10px auto 6px}
+.ring{position:relative;width:min(60vw,230px);aspect-ratio:1;margin:8px auto}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
 .ring .tk{stroke:rgba(255,255,255,.22)}.ring .ar{stroke:#fff;transition:stroke-dashoffset 1s linear}
 .ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .ring b{font-size:clamp(30px,10vw,42px);font-weight:800}.ring span{font-size:12px;opacity:.85}
-.hero h2{margin:8px 0 2px;font-size:clamp(34px,11vw,54px);line-height:1.1;font-weight:800;word-break:break-word}.hero p{margin:0;opacity:.9;font-size:15px}
-.empty{border:2px dashed var(--ln);border-radius:28px;padding:40px 20px;text-align:center;color:var(--mu);line-height:1.8}
-.chips{display:flex;gap:6px;margin:24px 0 12px}.chips button{flex:1;padding:10px 0;border-radius:14px;background:var(--sf);border:1px solid var(--ln);font-size:13px;font-weight:600;position:relative}
-.chips button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}.chips button.td:after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ac)}
-.row{display:flex;gap:12px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:12px 8px 12px 14px;margin-bottom:8px}
+.hero h2{margin:6px 0 2px;font-size:clamp(34px,11vw,54px);line-height:1.1;font-weight:800;word-break:break-word}.hero p{margin:0;opacity:.9;font-size:15px}
+.empty{border:2px dashed var(--ln);border-radius:28px;padding:36px 20px;text-align:center;color:var(--mu);line-height:1.8}
+h3{font-size:14px;margin:24px 2px 10px;color:var(--mu);font-weight:600}
+.row{display:flex;gap:12px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:12px 6px 12px 14px;margin-bottom:8px}
 .row.past{opacity:.45}.row .t{font-weight:800;font-size:17px;min-width:54px;font-variant-numeric:tabular-nums}
 .row i{width:6px;align-self:stretch;border-radius:4px;background:var(--c)}.row .n{flex:1;min-width:0}.row .n b{display:block;font-weight:600}
 .row .n span{font-size:12px;color:var(--mu)}.x{background:none;font-size:22px;color:var(--mu);padding:6px 12px}
-.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ac);color:#fff;border-radius:28px;padding:16px 22px;font-weight:700;font-size:16px;box-shadow:0 12px 28px -10px var(--ac);z-index:5}
+.chips{display:flex;gap:6px;margin:0 0 12px}.chips button{flex:1;padding:10px 0;border-radius:14px;background:var(--sf);border:1px solid var(--ln);font-size:13px;font-weight:600;position:relative}
+.chips button.on{background:var(--tx);color:var(--bg)}.chips button.td:after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ac)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:24px;padding:16px;margin-bottom:12px}.card p{font-size:13px;color:var(--mu);margin:6px 0;line-height:1.6}
+.tn{display:flex;gap:6px;flex-wrap:wrap}.tn button{padding:10px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--ln);font-weight:600;font-size:14px}.tn button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.pr:first-of-type{border-top:0}.pr div{flex:1}.pr b{font-weight:600;font-size:15px}.pr span{display:block;font-size:12px;color:var(--mu)}
+.ok{color:#12a36b;font-weight:700}.sm{padding:9px 14px;border-radius:12px;background:var(--ac);color:#fff;font-weight:600;font-size:13px}
+.bar{display:flex;gap:10px;margin-top:14px}.btn{flex:1;padding:15px;border-radius:16px;font-weight:700;background:var(--ac);color:#fff;text-align:center}.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--sf) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--ln);z-index:10}
+nav button{flex:1;max-width:180px;padding:11px 0;border-radius:16px;background:none;font-weight:700;font-size:14px;color:var(--mu)}nav button.on{background:var(--ac);color:#fff}
 .md{position:fixed;inset:0;background:rgba(4,6,14,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}.md.on{display:flex}
 .sh{background:var(--sf);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
-.sh h3{margin:0 0 6px;font-size:20px}.sh p{font-size:13px;color:var(--mu);margin:4px 0;line-height:1.6}
+.sh h3{margin:0 0 6px;font-size:20px;color:var(--tx)}.sh p{font-size:13px;color:var(--mu);margin:4px 0;line-height:1.6}
 label{display:block;font-size:13px;color:var(--mu);margin:14px 0 6px}
 input[type=text],input[type=time],select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit}
-textarea{min-height:150px;font-size:13px}.dys{display:flex;gap:6px}.dys button,.tn button{flex:1;padding:11px 0;border-radius:12px;background:var(--bg);border:1px solid var(--ln);font-weight:600}
-.dys button.on,.tn button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.tn{display:flex;gap:6px;flex-wrap:wrap}.tn button{flex:1 1 40%}
-.bar{display:flex;gap:10px;margin-top:18px}.btn{flex:1;padding:15px;border-radius:16px;font-weight:700;background:var(--ac);color:#fff}.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
-#al{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;background:var(--c);overflow:hidden}
-#al.on{display:flex}#al>*{position:relative}
-#al:before,#al:after{content:"";position:absolute;left:50%;top:42%;width:60vmin;height:60vmin;margin:-30vmin;border-radius:50%;border:4px solid rgba(255,255,255,.55);animation:rp 2s ease-out infinite}#al:after{animation-delay:1s}
-@keyframes rp{from{transform:scale(.4);opacity:1}to{transform:scale(2.6);opacity:0}}@media(prefers-reduced-motion:reduce){#al:before,#al:after{animation:none;opacity:.2}}
-#al .k{font-size:clamp(20px,6vw,30px);font-weight:600}#al .big{font-size:clamp(54px,20vw,160px);line-height:1;font-weight:800;margin:12px 0;word-break:break-word;text-shadow:0 6px 30px rgba(0,0,0,.3)}
-#al .in{font-size:clamp(20px,6vw,34px);font-weight:500}#al .cd{font-size:clamp(46px,16vw,120px);font-weight:800;margin-top:18px;font-variant-numeric:tabular-nums}
+textarea{min-height:130px;font-size:13px}.dys{display:flex;gap:6px}.dys button{flex:1;padding:11px 0;border-radius:12px;background:var(--bg);border:1px solid var(--ln);font-weight:600}.dys button.on{background:var(--ac);color:#fff}
+#al{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;background:var(--c);overflow:hidden}#al.on{display:flex}#al>*{position:relative}
+#al .k{font-size:clamp(20px,6vw,30px);font-weight:600}#al .big{font-size:clamp(54px,20vw,160px);line-height:1;font-weight:800;margin:12px 0;word-break:break-word}
+#al .in{font-size:clamp(20px,6vw,34px)}#al .cd{font-size:clamp(46px,16vw,120px);font-weight:800;margin-top:18px;font-variant-numeric:tabular-nums}
 #al .ac{display:flex;gap:12px;margin-top:34px;width:100%;max-width:420px}#al .ac button{flex:1;padding:18px;border-radius:18px;font-weight:700;font-size:18px;background:#fff;color:#111}#al .ac .s{background:rgba(255,255,255,.22);color:#fff}
 </style></head><body>
 <main>
-<header><div><h1>คาบต่อไป</h1><div id="clock"></div></div><div class="pills"><button class="pill" id="bi">นำเข้า</button><button class="pill" id="bs">ตั้งค่า</button></div></header>
-<section id="hero"></section>
-<div class="chips" id="chips"></div><div id="list"></div>
+<section class="pg on" id="p1"><header><h1>คาบต่อไป</h1><div class="sub" id="clock"></div></header><div id="hero"></div><h3>ตารางวันนี้</h3><div id="today"></div></section>
+<section class="pg" id="p2"><header><h1>ตารางเรียน</h1></header><div class="chips" id="chips"></div><div id="list"></div>
+<div class="bar"><button class="btn g" id="bi">นำเข้าตาราง</button><button class="btn" id="add">+ เพิ่มวิชา</button></div></section>
+<section class="pg" id="p3"><header><h1>ตั้งค่า</h1></header>
+<div class="card"><b>เสียงแจ้งเตือน</b><div class="tn" id="tn" style="margin-top:10px"></div>
+<div class="bar"><button class="btn g" id="tt">ลองเสียง</button><button class="btn g" id="ts">หยุด</button></div>
+<div class="bar"><label class="btn g" style="margin:0">+ เพิ่มเสียงของฉัน<input type="file" id="snd" accept="audio/*" hidden></label><button class="btn g" id="sdel" style="display:none">ลบเสียงนี้</button></div>
+<p id="sm">เลือก “เงียบ” เพื่อให้สั่นอย่างเดียว เสียงในแอปที่ติดตั้งจะดังผ่านช่องเสียงปลุก จึงดังแม้เครื่องอยู่โหมดเงียบ</p></div>
+<div class="card"><b>สิทธิ์สำหรับหน้าต่างลอยเตือน</b><p>เปิดให้ครบเพื่อให้เด้งกลางจอทับทุกแอปและหน้าจอล็อก</p><div id="pm"></div></div>
+<div class="card"><b>ทดสอบ</b><p>กดแล้วกดปุ่ม Home หรือเปิดแอปอื่น รอ 5 วินาที หน้าต่างเตือนจะลอยขึ้นมา</p><div class="bar"><button class="btn" id="tn5">ทดสอบหน้าต่างเตือน</button></div></div></section>
 </main>
-<button class="fab" id="add">+ เพิ่มวิชา</button>
+<nav id="nav"><button data-p="p1" class="on">วันนี้</button><button data-p="p2">ตาราง</button><button data-p="p3">ตั้งค่า</button></nav>
 
 <div class="md" id="m-add"><div class="sh"><h3>เพิ่มวิชา</h3>
-<label>ชื่อวิชา / รหัสวิชา</label><input type="text" id="fn" placeholder="เช่น ว32101">
-<label>ห้อง</label><input type="text" id="fr"><label>ครูผู้สอน (ไม่บังคับ)</label><input type="text" id="ft2">
-<label>วันที่เรียน</label><div class="dys" id="fd"></div>
-<label>เวลาเริ่มเรียน</label><input type="time" id="ftm" value="08:30">
+<label>ชื่อวิชา / รหัสวิชา</label><input type="text" id="fn" placeholder="เช่น ว32101"><label>ห้อง</label><input type="text" id="fr"><label>ครูผู้สอน (ไม่บังคับ)</label><input type="text" id="ft2">
+<label>วันที่เรียน</label><div class="dys" id="fd"></div><label>เวลาเริ่มเรียน</label><input type="time" id="ftm" value="08:30">
 <label>เตือนก่อนเริ่ม</label><select id="fl"><option value="1">1 นาที</option><option value="5">5 นาที</option><option value="10" selected>10 นาที</option><option value="15">15 นาที</option><option value="30">30 นาที</option></select>
 <div class="bar"><button class="btn g" data-x>ยกเลิก</button><button class="btn" id="sv">บันทึก</button></div></div></div>
 
 <div class="md" id="m-imp"><div class="sh"><h3>นำเข้าตารางเรียน</h3>
-<p>วางข้อมูล 1 บรรทัดต่อ 1 คาบ รูปแบบ: วัน | เวลา | วิชา | ห้อง | ครู (ห้องและครูไม่ใส่ก็ได้) หลายวันคั่นด้วยจุลภาค</p>
-<p>หรือเลือกรูปตารางเรียน (ภาพตรง ชัด เห็นเส้นตารางครบ) แอปจะอ่านให้ แล้วให้ตรวจแก้ก่อนเพิ่ม</p>
-<label class="btn g" style="display:block;text-align:center;margin:10px 0">📷 อ่านตารางจากรูปภาพ (ออฟไลน์)<input type="file" id="pic" accept="image/*" hidden></label><div id="rv"></div><textarea id="it" placeholder="จ,พ | 08:30 | ส32103 | 546 | ครูภิญญดา&#10;ศ | 09:25 | แนะแนว"></textarea>
-<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="rp" checked> แทนที่ตารางเดิมทั้งหมด</label><p id="im"></p>
-<div class="bar"><button class="btn g" data-x>ปิด</button><button class="btn" id="go">นำเข้า</button></div></div></div>
+<label class="btn g" style="display:block;margin:10px 0">📷 อ่านตารางจากรูปภาพ (ออฟไลน์)<input type="file" id="pic" accept="image/*" hidden></label>
+<p>ใช้รูปที่เห็นเส้นตารางครบ ภาพเอียงเล็กน้อยได้ แอปจะหมุนให้ตรงเอง แล้วให้ตรวจแก้ก่อนเพิ่ม</p><p id="im"></p><div id="rv"></div>
+<label>หรือวางเป็นข้อความ (วัน | เวลา | วิชา | ห้อง | ครู)</label>
+<textarea id="it" placeholder="จ,พ | 08:30 | ส32103 | 546 | ครูภิญญดา"></textarea>
+<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="rp" checked> แทนที่ตารางเดิมทั้งหมด</label>
+<div class="bar"><button class="btn g" data-x>ปิด</button><button class="btn" id="go">นำเข้าข้อความ</button></div></div></div>
 
-<div class="md" id="m-set"><div class="sh"><h3>ตั้งค่าแจ้งเตือน</h3><label>เสียงแจ้งเตือน</label>
-<div class="tn" id="tn"></div>
-<p>เลือก “เงียบ” เพื่อให้แจ้งเตือนด้วยการสั่นอย่างเดียว ทุกแบบจะแสดงข้อความเด้งเด่นชัด ถ้าเครื่องอยู่โหมดเงียบ ระบบ Android อาจปิดเสียงตอนปิดแอป แต่ยังสั่นและเด้งเตือนตามปกติ</p>
-<div class="bar"><button class="btn g" id="tt">ลองเสียง</button><button class="btn" id="tn5">ทดสอบแจ้งเตือน</button></div>
-<div class="bar"><button class="btn g" data-x>ปิด</button></div></div></div>
-
-<div id="al" role="alertdialog"><div class="k" id="ak"></div><div class="big" id="an"></div><div class="in" id="ai"></div><div class="cd" id="ac"></div>
+<div id="al"><div class="k" id="ak"></div><div class="big" id="an"></div><div class="in" id="ai"></div><div class="cd" id="ac"></div>
 <div class="ac"><button class="s" id="sz">เตือนอีก 2 นาที</button><button id="ok">รับทราบ</button></div></div>
 
 <script src="ocr/tesseract.min.js"></script><script src="tt.js"></script>
 <script>
-const DN=['อา','จ','อ','พ','พฤ','ศ','ส'],ORD=[1,2,3,4,5,6,0],PAL=['#2f5bff','#e8365d','#0f9d82','#e07b00','#8a4bff','#d6309b','#0a8fb5','#5f8a1e'];
-const TONES={bell:'bell.wav',alarm:'alarm.wav',beep:'beep.wav',quiet:'silent.wav'},TN={bell:'ระฆัง',alarm:'ปลุก',beep:'บี๊บ',quiet:'เงียบ (สั่น)'};
-const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const DN=['อา','จ','อ','พ','พฤ','ศ','ส'],ORD=[1,2,3,4,5,6,0],PAL=['#3a5bff','#e8365d','#0f9d82','#e07b00','#8a4bff','#d6309b','#0a8fb5','#5f8a1e'];
+const TN={bell:'ระฆัง',alarm:'ปลุก',beep:'บี๊บ',quiet:'เงียบ (สั่น)'};
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),N=()=>window.Native;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let items=[],P={tone:'bell'},fired=new Set(),al=null,snz=0,sel=new Date().getDay(),fDays=[],audio=null,lastBeep=0;
+let items=[],P={tone:'bell',custom:[]},fired=new Set(),al=null,snz=0,sel=new Date().getDay(),fDays=[],audio=null,lastBeep=0,R=[];
 try{items=JSON.parse(localStorage.getItem('cls2')||'[]');P=Object.assign(P,JSON.parse(localStorage.getItem('prefs2')||'{}'))}catch(e){}
 const colorFor=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
-function save(){try{localStorage.setItem('cls2',JSON.stringify(items));localStorage.setItem('prefs2',JSON.stringify(P))}catch(e){}syncNative()}
+const sid=()=>P.tone;
+function save(){try{localStorage.setItem('cls2',JSON.stringify(items));localStorage.setItem('prefs2',JSON.stringify(P))}catch(e){}sync()}
+function sync(){try{N()&&N().schedule(JSON.stringify(items.map(i=>({id:i.id,name:i.name,room:i.room,teacher:i.teacher,days:i.days,time:i.time,lead:i.lead,color:i.color,sound:sid()}))))}catch(e){}}
 function nextStart(it,now){for(let d=0;d<8;d++){const t=new Date(now);t.setDate(t.getDate()+d);if(!it.days.includes(t.getDay()))continue;const [h,m]=it.time.split(':');t.setHours(+h,+m,0,0);if(t>now)return t}return null}
 function nextAll(now){return items.map(it=>({it,t:nextStart(it,now)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)}
 function fmt(ms){const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+' วัน '+h+' ชม.':h?h+':'+pad(m)+':'+pad(s%60):pad(m)+':'+pad(s%60)}
-function tone(){if(P.tone==='quiet')return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();const t=P.tone,q=t==='bell'?[[880,0,.5],[1320,.5,.9]]:[[t==='alarm'?1000:1200,0,.2],[t==='alarm'?1000:1200,.3,.2],[t==='alarm'?1000:1200,.6,.2]];
+function tone(){if(N()){N().preview(sid());return}const t=P.tone;if(t==='quiet'||t.startsWith('custom'))return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();const f0=t==='alarm'?1000:1200,q=t==='bell'?[[880,0,.5],[1320,.5,.9]]:[[f0,0,.2],[f0,.3,.2],[f0,.6,.2]];
  q.forEach(([f,o,d])=>{const s=audio.createOscillator(),g=audio.createGain(),n=audio.currentTime+o;s.type=t==='bell'?'sine':'square';s.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.4,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+d);s.connect(g);g.connect(audio.destination);s.start(n);s.stop(n+d+.05)})}catch(e){}}
 function buzz(){try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}}
-function fire(it,start){al={it,start:+start};$('al').style.setProperty('--c',it.color);$('an').textContent=it.name;
- $('ai').textContent=[it.room&&'ห้อง '+it.room,it.teacher,'เริ่ม '+it.time+' น.'].filter(Boolean).join(' • ');$('al').classList.add('on');tone();buzz()}
-function tick(){const now=new Date();$('clock').textContent=now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short'})+' • '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+function fire(it,start){al={it,start:+start};$('al').style.setProperty('--c',it.color);$('an').textContent=it.name;$('ai').textContent=[it.room&&'ห้อง '+it.room,it.teacher,'เริ่ม '+it.time+' น.'].filter(Boolean).join(' • ');$('al').classList.add('on');tone();buzz()}
+const rowH=(i,del,past)=>'<div class="row'+(past?' past':'')+'" style="--c:'+i.color+'"><i></i><div class="t">'+i.time+'</div><div class="n"><b>'+esc(i.name)+'</b><span>'+esc([i.room&&'ห้อง '+i.room,i.teacher,'เตือนก่อน '+i.lead+' น.'].filter(Boolean).join(' • '))+'</span></div>'+(del?'<button class="x" aria-label="ลบ" data-del="'+i.id+'">×</button>':'')+'</div>';
+function tick(){const now=new Date();$('clock').textContent=now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'})+' • '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
  const L=nextAll(now);
- if(!al&&+now>=snz)for(const {it,t} of L){const k=it.id+'-'+t.toDateString();if(!fired.has(k)&&t-now<=it.lead*60000){fired.add(k);fire(it,t);break}}
- if(al){const r=al.start-now;$('ak').textContent=r>0?'คาบต่อไปคือ':'ถึงเวลาเรียนแล้ว!';$('ac').textContent=r>0?'อีก '+fmt(r):'เข้าเรียนเดี๋ยวนี้!';if(Date.now()-lastBeep>4000){lastBeep=Date.now();tone();buzz()}}
+ if(!N()){
+  if(!al&&+now>=snz)for(const {it,t} of L){const k=it.id+'-'+t.toDateString();if(!fired.has(k)&&t-now<=it.lead*60000){fired.add(k);fire(it,t);break}}
+  if(al){const r=al.start-now;$('ak').textContent=r>0?'คาบต่อไปคือ':'ถึงเวลาเรียนแล้ว!';$('ac').textContent=r>0?'อีก '+fmt(r):'เข้าเรียนเดี๋ยวนี้!';if(Date.now()-lastBeep>4000){lastBeep=Date.now();tone();buzz()}}}
  const h=$('hero');
- if(!L.length){h.innerHTML='<div class="empty">ยังไม่มีตารางเรียน<br>กด “นำเข้า” เพื่อวางตารางทั้งสัปดาห์<br>หรือ “+ เพิ่มวิชา” เพื่อตั้งเอง</div>';return}
+ if(!L.length){h.innerHTML='<div class="empty">ยังไม่มีตารางเรียน<br>ไปที่แท็บ “ตาราง” เพื่อนำเข้าหรือเพิ่มวิชา</div>';return}
  const {it,t}=L[0],r=t-now,f=Math.min(r,3600000)/3600000;
  h.innerHTML='<div class="hero" style="--c:'+it.color+'"><small>คาบต่อไป</small><div class="ring"><svg viewBox="0 0 200 200"><circle class="tk" cx="100" cy="100" r="90"/><circle class="ar" cx="100" cy="100" r="90" stroke-dasharray="565.5" stroke-dashoffset="'+(565.5*f).toFixed(1)+'"/></svg><div><b>'+fmt(r)+'</b><span>'+DN[t.getDay()]+' '+it.time+' น.</span></div></div><h2>'+esc(it.name)+'</h2><p>'+esc([it.room&&'ห้อง '+it.room,it.teacher].filter(Boolean).join(' • '))+'</p></div>'}
-function render(){const now=new Date(),td=now.getDay(),cm=pad(now.getHours())+':'+pad(now.getMinutes());
+function render(){const now=new Date(),td=now.getDay(),cm=pad(now.getHours())+':'+pad(now.getMinutes()),by=d=>items.filter(i=>i.days.includes(d)).sort((a,b)=>a.time.localeCompare(b.time));
  $('chips').innerHTML=ORD.map(d=>'<button data-d="'+d+'" class="'+(d===sel?'on ':'')+(d===td?'td':'')+'">'+DN[d]+'</button>').join('');
- const L=items.filter(i=>i.days.includes(sel)).sort((a,b)=>a.time.localeCompare(b.time));
- $('list').innerHTML=L.length?L.map(i=>'<div class="row'+(sel===td&&i.time<cm?' past':'')+'" style="--c:'+i.color+'"><i></i><div class="t">'+i.time+'</div><div class="n"><b>'+esc(i.name)+'</b><span>'+esc([i.room&&'ห้อง '+i.room,i.teacher,'เตือนก่อน '+i.lead+' น.'].filter(Boolean).join(' • '))+'</span></div><button class="x" aria-label="ลบ" data-del="'+i.id+'">×</button></div>').join(''):'<div class="empty">วัน'+DN[sel]+'ไม่มีเรียน</div>';
+ const T=by(td);$('today').innerHTML=T.length?T.map(i=>rowH(i,false,i.time<cm)).join(''):'<div class="empty">วันนี้ไม่มีเรียน</div>';
+ const L=by(sel);$('list').innerHTML=L.length?L.map(i=>rowH(i,true,false)).join(''):'<div class="empty">วัน'+DN[sel]+'ไม่มีเรียน</div>';
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{items=items.filter(i=>i.id!=b.dataset.del);save();render()});tick()}
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.d;render()}};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));[...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.p==='p3')perm()};
 const show=id=>$(id).classList.add('on');document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('.md').classList.remove('on'));
-$('add').onclick=()=>show('m-add');$('bi').onclick=()=>show('m-imp');$('bs').onclick=()=>show('m-set');
+$('add').onclick=()=>show('m-add');$('bi').onclick=()=>show('m-imp');
 $('fd').innerHTML=ORD.map(d=>'<button data-d="'+d+'">'+DN[d]+'</button>').join('');
 $('fd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.d;fDays=fDays.includes(d)?fDays.filter(x=>x!=d):[...fDays,d];b.classList.toggle('on')};
 $('sv').onclick=()=>{const n=$('fn').value.trim();if(!n){$('fn').focus();return}if(!fDays.length){$('fd').scrollIntoView();return}
  items.push({id:Date.now(),name:n,room:$('fr').value.trim(),teacher:$('ft2').value.trim(),days:fDays,time:$('ftm').value||'08:30',lead:+$('fl').value,color:colorFor(n)});
  save();['fn','fr','ft2'].forEach(i=>$(i).value='');fDays=[];[...$('fd').children].forEach(b=>b.classList.remove('on'));$('m-add').classList.remove('on');render()};
-$('go').onclick=()=>{const out=[];let bad=0;
- $('it').value.split('\n').forEach((l,i)=>{if(!l.trim())return;const p=l.split('|').map(s=>s.trim());
-  const days=(p[0]||'').split(/[,\s]+/).map(d=>DN.indexOf(d)).filter(d=>d>=0),m=/^(\d{1,2})[.:](\d{2})$/.exec(p[1]||'');
-  if(p.length<3||!days.length||!m||!p[2]){bad++;return}
-  out.push({id:Date.now()+i,name:p[2],room:p[3]||'',teacher:p[4]||'',days:[...new Set(days)],time:pad(+m[1])+':'+m[2],lead:10,color:colorFor(p[2])})});
- if(!out.length){$('im').textContent='อ่านข้อมูลไม่ได้ ตรวจรูปแบบแต่ละบรรทัดอีกครั้ง';return}
- items=$('rp').checked?out:items.concat(out);save();$('it').value='';$('im').textContent='';$('m-imp').classList.remove('on');render();
- };
-var R=[];
-function showRv(){$('rv').innerHTML=R.length?'<p>ตรวจและแก้ไขก่อนเพิ่ม (ติ๊กออกถ้าไม่เอา)</p>'+R.map((r,i)=>'<div class="row" style="padding:8px"><input type="checkbox" checked data-i="'+i+'"><div class="n"><input type="text" data-f="name" data-i="'+i+'" value="'+esc(r.name)+'"><div style="display:flex;gap:6px;margin-top:6px"><input type="text" data-f="time" data-i="'+i+'" value="'+r.time+'" style="width:78px"><input type="text" data-f="room" data-i="'+i+'" placeholder="ห้อง" value="'+esc(r.room)+'"></div><span>'+r.days.map(d=>DN[d]).join(' ')+(r.teacher?' • '+esc(r.teacher):'')+'</span></div></div>').join('')+'<div class="bar"><button class="btn" id="rvgo">เพิ่มที่เลือก</button></div>':'';
+$('go').onclick=()=>{const out=[];
+ $('it').value.split('\n').forEach((l,i)=>{if(!l.trim())return;const p=l.split('|').map(s=>s.trim()),days=(p[0]||'').split(/[,\s]+/).map(d=>DN.indexOf(d)).filter(d=>d>=0),m=/^(\d{1,2})[.:](\d{2})$/.exec(p[1]||'');
+  if(p.length<3||!days.length||!m||!p[2])return;out.push({id:Date.now()+i,name:p[2],room:p[3]||'',teacher:p[4]||'',days:[...new Set(days)],time:pad(+m[1])+':'+m[2],lead:10,color:colorFor(p[2])})});
+ if(!out.length){$('im').textContent='อ่านข้อความไม่ได้ ตรวจรูปแบบแต่ละบรรทัด';return}
+ items=$('rp').checked?out:items.concat(out);save();$('it').value='';$('im').textContent='';$('m-imp').classList.remove('on');render()};
+function showRv(){$('rv').innerHTML=R.length?'<p>ตรวจและแก้ไข ติ๊กออกถ้าไม่เอา</p>'+R.map((r,i)=>'<div class="row" style="padding:8px"><input type="checkbox" checked data-i="'+i+'"><div class="n"><input type="text" data-f="name" data-i="'+i+'" value="'+esc(r.name)+'"><div style="display:flex;gap:6px;margin-top:6px"><input type="text" data-f="time" data-i="'+i+'" value="'+r.time+'" style="width:78px"><input type="text" data-f="room" data-i="'+i+'" placeholder="ห้อง" value="'+esc(r.room)+'"></div><span>'+r.days.map(d=>DN[d]).join(' ')+(r.teacher?' • '+esc(r.teacher):'')+'</span></div></div>').join('')+'<div class="bar"><button class="btn" id="rvgo">เพิ่มที่เลือก</button></div>':'';
  const b=$('rvgo');if(b)b.onclick=()=>{const out=[];R.forEach((r,i)=>{if(!document.querySelector('[type=checkbox][data-i="'+i+'"]').checked)return;const v=f=>document.querySelector('[data-f="'+f+'"][data-i="'+i+'"]').value.trim(),m=/^(\d{1,2})[.:](\d{2})$/.exec(v('time'));if(!m||!v('name'))return;
   out.push({id:Date.now()+i,name:v('name'),room:v('room'),teacher:r.teacher,days:r.days,time:pad(+m[1])+':'+m[2],lead:10,color:colorFor(v('name'))})});
   items=$('rp').checked?out:items.concat(out);R=[];save();showRv();$('im').textContent='';$('m-imp').classList.remove('on');render()}}
-$('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- if(typeof Tesseract==='undefined'){$('im').textContent='ฟีเจอร์นี้ใช้ได้ในแอปที่ติดตั้ง (APK)';return}
- let w=null;try{$('im').textContent='กำลังเตรียมอ่านรูป...';
-  const bm=await createImageBitmap(f),sc=Math.min(1,1800/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
-  const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,gray=new Uint8Array(c.width*c.height);
-  for(let i=0,j=0;i<d.length;i+=4,j++)gray[j]=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;
-  w=await Tesseract.createWorker('tha',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/core/',langPath:'ocr/lang',gzip:true,workerBlobURL:false});
+$('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let w=null,st='เริ่มต้น';
+ if(typeof Tesseract==='undefined'){$('im').textContent='ไม่พบตัวอ่านภาษาไทยในแอป (ไฟล์ OCR ไม่ได้ถูกรวมตอนสร้าง APK) ใช้การวางข้อความแทน';return}
+ try{st='เตรียมรูป';$('im').textContent='กำลังเตรียมรูป...';
+  const bm=await createImageBitmap(f),sc=Math.max(.3,Math.min(2.5,1700/bm.width));let W=Math.round(bm.width*sc),H=Math.round(bm.height*sc),c=document.createElement('canvas');c.width=W;c.height=H;
+  let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,0,0,W,H);
+  const G=()=>{const d=c.getContext('2d').getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;return g};
+  let gray=G();st='ตรวจมุมเอียง';const a=TT.skew(gray,W,H);
+  if(Math.abs(a)>=.25){const c2=document.createElement('canvas');c2.width=W;c2.height=H;const y=c2.getContext('2d');y.fillStyle='#fff';y.fillRect(0,0,W,H);y.translate(W/2,H/2);y.rotate(-a*Math.PI/180);y.drawImage(c,-W/2,-H/2);c=c2;gray=G()}
+  st='โหลดตัวอ่านภาษาไทย';$('im').textContent='กำลังโหลดตัวอ่านภาษาไทย...';const U=p=>new URL(p,location.href).href;
+  w=await Tesseract.createWorker('tha',1,{workerPath:U('ocr/worker.min.js'),corePath:U('ocr/core/'),langPath:U('ocr/lang'),gzip:true,workerBlobURL:false});
   await w.setParameters({tessedit_pageseg_mode:'6'});
   const rc=async(x0,y0,x1,y1)=>{const cw=(x1-x0)*2,ch=(y1-y0)*2,cc=document.createElement('canvas');cc.width=cw;cc.height=ch;const g=cc.getContext('2d');g.filter='grayscale(1) contrast(1.5)';g.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,cw,ch);return (await w.recognize(cc)).data.text};
-  const r=await TT.read(gray,c.width,c.height,rc,(i,n)=>{$('im').textContent='กำลังอ่านตาราง '+i+'/'+n});
-  R=r.items;$('im').textContent=R.length?'อ่านได้ '+R.length+' รายการ ตรวจความถูกต้องก่อนเพิ่ม':'ไม่พบวิชาในรูป';showRv()
- }catch(err){$('im').textContent='อ่านตารางไม่ได้ ลองใช้ภาพที่ตรง ชัด เห็นเส้นตารางครบทุกช่อง หรือวางข้อมูลเอง'}
+  st='อ่านตาราง';const r=await TT.read(gray,W,H,rc,(i,n)=>{$('im').textContent='กำลังอ่านตาราง '+i+'/'+n});
+  R=r.items;$('im').textContent=R.length?'อ่านได้ '+R.length+' รายการ ตรวจก่อนเพิ่ม':'ไม่พบวิชาในรูป';showRv()
+ }catch(err){$('im').textContent='อ่านตารางไม่ได้ (ขั้น: '+st+') '+(err&&err.message?err.message:err)}
  try{w&&await w.terminate()}catch(e){}};
-$('tn').innerHTML=Object.keys(TN).map(k=>'<button data-k="'+k+'">'+TN[k]+'</button>').join('');
-function markTone(){[...$('tn').children].forEach(b=>b.classList.toggle('on',b.dataset.k===P.tone))}markTone();
-$('tn').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.tone=b.dataset.k;markTone();save();tone();buzz()};
-$('tt').onclick=()=>{tone();buzz()};
+function tones(){$('tn').innerHTML=Object.keys(TN).map(k=>'<button data-k="'+k+'" class="'+(P.tone===k?'on':'')+'">'+TN[k]+'</button>').join('')+P.custom.map(c=>'<button data-k="custom:'+c.id+'" class="'+(P.tone==='custom:'+c.id?'on':'')+'">♪ '+esc(c.name)+'</button>').join('');$('sdel').style.display=P.tone.startsWith('custom:')?'':'none'}
+$('tn').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.tone=b.dataset.k;tones();save();tone();buzz()};
+$('tt').onclick=()=>{tone();buzz()};$('ts').onclick=()=>{try{N()&&N().stopPreview()}catch(e){}};
+$('snd').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!N()){$('sm').textContent='เพิ่มเสียงของตัวเองได้ในแอปที่ติดตั้ง (APK)';return}
+ if(f.size>8*1024*1024){$('sm').textContent='ไฟล์ใหญ่เกิน 8 MB';return}
+ const r=new FileReader();r.onload=()=>{const id='s'+Date.now()+(/\.[A-Za-z0-9]{2,4}$/.exec(f.name)||['.mp3'])[0],ok=N().saveSound(id,String(r.result).split(',')[1]);
+  if(!ok){$('sm').textContent='บันทึกเสียงไม่สำเร็จ';return}P.custom.push({id:ok,name:f.name.replace(/\.[^.]+$/,'').slice(0,14)});P.tone='custom:'+ok;tones();save();$('sm').textContent='เพิ่มเสียงแล้ว';N().preview(sid())};r.readAsDataURL(f)};
+$('sdel').onclick=()=>{const id=P.tone.slice(7);try{N()&&N().deleteSound(id)}catch(e){}P.custom=P.custom.filter(c=>c.id!==id);P.tone='bell';tones();save()};
+const PM=[['overlay','แสดงทับแอปอื่น','ทำให้หน้าต่างเตือนลอยกลางจอ'],['fullscreen','แจ้งเตือนแบบเต็มจอ','เด้งขึ้นตอนล็อกหน้าจอ'],['battery','ไม่จำกัดแบตเตอรี่','กันระบบหยุดการเตือน'],['notif','การแจ้งเตือน','ต้องเปิดไว้']];
+function perm(){if(!N()){$('pm').innerHTML='<p>ใช้ได้ในแอปที่ติดตั้ง (APK) เท่านั้น</p>';return}
+ let s={};try{s=JSON.parse(N().status())}catch(e){}
+ $('pm').innerHTML=PM.map(([k,t,d])=>'<div class="pr"><div><b>'+t+'</b><span>'+d+'</span></div>'+(s[k]?'<span class="ok">✓ เปิดแล้ว</span>':'<button class="sm" data-p="'+k+'">ตั้งค่า</button>')+'</div>').join('');
+ document.querySelectorAll('[data-p]').forEach(b=>{if(b.closest('#pm'))b.onclick=()=>N().openSetting(b.dataset.p)})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('p3').classList.contains('on'))perm()});
+$('tn5').onclick=()=>{const it={id:1,name:'ตัวอย่างวิชา',room:'101',teacher:'ครูตัวอย่าง',time:'08:30',lead:10,color:PAL[0],sound:sid()};
+ if(N()){N().test(JSON.stringify(it));$('tn5').textContent='รอ 5 วินาที กด Home ได้เลย';setTimeout(()=>$('tn5').textContent='ทดสอบหน้าต่างเตือน',7000)}else fire(it,new Date(Date.now()+600000))};
 $('ok').onclick=()=>{al=null;$('al').classList.remove('on')};
 $('sz').onclick=()=>{if(al)fired.delete(al.it.id+'-'+new Date(al.start).toDateString());al=null;snz=Date.now()+120000;$('al').classList.remove('on')};
-var LN=null,NATIVE=false;
-try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(NATIVE)LN=Capacitor.Plugins.LocalNotifications}catch(e){}
-async function syncNative(){if(!LN)return;try{
- const p=await LN.getPending();if(p.notifications.length)await LN.cancel({notifications:p.notifications});
- const list=[];
- for(const it of items){const [h,m]=it.time.split(':').map(Number);
-  for(const d of it.days){let tot=h*60+m-it.lead,wd=d;if(tot<0){tot+=1440;wd=(d+6)%7}
-   const info=[it.room&&'ห้อง '+it.room,it.teacher].filter(Boolean).join(' • ');
-   list.push({id:(it.id%1000000)*10+d,title:'⏰ คาบต่อไป: '+it.name,body:'เริ่ม '+it.time+' น. (อีก '+it.lead+' นาที)'+(info?' • '+info:''),largeBody:it.name+'\nเริ่ม '+it.time+' น. อีก '+it.lead+' นาที\n'+info,channelId:'c_'+P.tone,schedule:{on:{weekday:wd+1,hour:Math.floor(tot/60),minute:tot%60},allowWhileIdle:true},extra:{itemId:it.id}})}}
- if(list.length)await LN.schedule({notifications:list});
-}catch(e){}}
-if(NATIVE){
- $('tn5').onclick=async()=>{try{await LN.schedule({notifications:[{id:999999,title:'⏰ คาบต่อไป: ตัวอย่างวิชา',body:'เริ่มอีก 10 นาที',channelId:'c_'+P.tone,schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});$('tn5').textContent='เตือนใน 5 วินาที กด Home ได้เลย';setTimeout(()=>$('tn5').textContent='ทดสอบแจ้งเตือน',7000)}catch(e){}};
- (async()=>{try{for(const k in TONES)await LN.createChannel({id:'c_'+k,name:'แจ้งเตือนคาบเรียน: '+TN[k],importance:5,visibility:1,vibration:true,lights:true,sound:TONES[k]});
-  await LN.requestPermissions();
-  try{const x=await LN.checkExactNotificationSetting();if(x.exact_alarm!=='granted')await LN.changeExactNotificationSetting()}catch(e){}}catch(e){}
-  LN.addListener('localNotificationActionPerformed',n=>{const it=items.find(i=>i.id==(n.notification.extra||{}).itemId);if(!it)return;
-   let t=nextStart(it,new Date());if(!t||t-Date.now()>it.lead*60000+3600000)t=new Date();fire(it,t)});
-  syncNative()})();
-}else $('tn5').onclick=()=>{const it=nextAll(new Date())[0];fire(it?it.it:{id:0,name:'ตัวอย่างวิชา',room:'101',time:'08:30',color:PAL[0]},it?it.t:new Date(Date.now()+600000))};
 document.addEventListener('pointerdown',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}},{once:true});
-render();setInterval(tick,1000);
+tones();render();perm();setInterval(tick,1000);setTimeout(sync,800);
 </script></body></html>
