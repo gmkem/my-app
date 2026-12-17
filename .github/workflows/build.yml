@@ -22,6 +22,8 @@ jobs:
           cp node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js/dist/tesseract.min.js www/ocr/
           cp node_modules/tesseract.js-core/*.wasm.js www/ocr/core/
           cp node_modules/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz www/ocr/lang/
+          gunzip -c node_modules/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz > www/ocr/lang/tha.traineddata
+          ls -la www/ocr/lang www/ocr/core
       - run: npx cap add android
       - name: Add native alarm code
         run: |
@@ -53,6 +55,11 @@ jobs:
           w('beep',[(1200,.15,1),(0,.15,0)]*4)
           PY
       - run: npx cap sync android
+      - name: Verify OCR files are inside the app
+        run: |
+          ls -la android/app/src/main/assets/public/ocr/lang android/app/src/main/assets/public/ocr/core
+          test -s android/app/src/main/assets/public/ocr/lang/tha.traineddata
+          test -s android/app/src/main/assets/public/ocr/worker.min.js
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
