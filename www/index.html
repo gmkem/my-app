@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คาบต่อไป – แจ้งเตือนตารางเรียน</title>
+<meta name="claude:search" content="แอปแจ้งเตือนตารางเรียนภาษาไทย ผู้ใช้ตั้งวิชา วัน เวลา และเวลาเตือนล่วงหน้าเอง เมื่อใกล้ถึงคาบจะเด้งตัวอักษรขนาดใหญ่เต็มจอกลางหน้าจอพร้อมเสียงและนับถอยหลัง มีโหมดสว่างและมืด คล้ายแอปตารางเรียน นาฬิกาปลุกนักเรียน">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef0f6;--surface:#fff;--text:#12142a;--muted:#6b6f8a;--line:#dfe2ee;--accent:#5b4bff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0c16;--surface:#14172a;--text:#f1f2fb;--muted:#8c90ae;--line:#242842;--accent:#8a7dff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0c16;--surface:#14172a;--text:#f1f2fb;--muted:#8c90ae;--line:#242842;--accent:#8a7dff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans Thai','Sarabun',system-ui,sans-serif;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+header h1{font-size:20px;margin:0;font-weight:700}
+#clock{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hero{border-radius:28px;padding:28px 22px;color:#fff;background:var(--c,#5b4bff);position:relative;overflow:hidden;text-align:center;box-shadow:0 18px 40px -18px var(--c,#5b4bff)}
+.hero:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% -10%,rgba(255,255,255,.28),transparent 55%)}
+.hero>*{position:relative;z-index:1}
+.hero small{opacity:.85;font-size:14px}
+.hero h2{font-size:clamp(34px,10vw,52px);line-height:1.1;margin:6px 0 4px;font-weight:800}
+.hero .meta{opacity:.9;font-size:15px}
+.cd{font-size:clamp(30px,9vw,44px);font-weight:700;margin-top:16px;font-variant-numeric:tabular-nums}
+.empty{padding:34px 20px;border:2px dashed var(--line);border-radius:24px;text-align:center;color:var(--muted)}
+h3{font-size:15px;margin:26px 2px 10px;color:var(--muted);font-weight:500}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:8px}
+.dot{width:10px;align-self:stretch;border-radius:6px;background:var(--c)}
+.row .t{font-weight:700;font-variant-numeric:tabular-nums;min-width:52px}
+.row .n{flex:1;min-width:0}.row .n b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n span{font-size:12px;color:var(--muted)}
+.x{background:none;color:var(--muted);font-size:20px;padding:6px 10px;border-radius:10px}
+.bar{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;padding:14px;border-radius:16px;font-weight:600;background:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(5,6,15,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input[type=text],input[type=time],select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.days,.cols{display:flex;gap:6px;flex-wrap:wrap}
+.days button{flex:1;min-width:40px;padding:10px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.days button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cols button{width:34px;height:34px;border-radius:50%;background:var(--c);border:3px solid transparent}
+.cols button.on{border-color:var(--text)}
+#alert{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:var(--c,#5b4bff);padding:24px;padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#alert.on{display:flex;animation:pulse 1s ease-in-out infinite}
+#alert:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.3),transparent 65%)}
+#alert>*{position:relative}
+#alert .k{font-size:clamp(20px,6vw,30px);font-weight:600;opacity:.92}
+#alert .big{font-size:clamp(52px,19vw,150px);line-height:1.02;font-weight:800;margin:10px 0;word-break:break-word}
+#alert .info{font-size:clamp(20px,6vw,34px);font-weight:500}
+#alert .cdn{font-size:clamp(44px,15vw,110px);font-weight:800;margin-top:18px;font-variant-numeric:tabular-nums}
+#alert .acts{display:flex;gap:12px;margin-top:34px;width:100%;max-width:420px}
+#alert .acts button{flex:1;padding:18px;border-radius:18px;font-weight:700;font-size:18px;background:#fff;color:#14172a}
+#alert .acts button.s{background:rgba(255,255,255,.2);color:#fff}
+@keyframes pulse{50%{filter:brightness(1.18)}}
+@media(prefers-reduced-motion:reduce){#alert.on{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>คาบต่อไป</h1><div id="clock"></div></header>
+<section id="hero"></section>
+<h3>ตารางวันนี้</h3><div id="today"></div>
+<h3>วิชาทั้งหมดของฉัน</h3><div id="all"></div>
+<div class="bar"><button class="btn" id="add">+ เพิ่มวิชา</button></div>
+<div class="bar"><button class="btn ghost" id="test">ทดสอบแจ้งเตือน</button><button class="btn ghost" id="perm">เปิดแจ้งเตือนเบราว์เซอร์</button></div>
+<p id="note" style="font-size:12px;color:var(--muted);text-align:center;margin-top:18px">เปิดหน้านี้ค้างไว้เพื่อให้แจ้งเตือนทำงาน</p>
+</main>
+
+<div class="modal" id="modal"><div class="sheet">
+<h2 style="margin:0 0 4px">เพิ่มวิชา</h2>
+<label>ชื่อวิชา</label><input type="text" id="fn" placeholder="เช่น แคลคูลัส 1">
+<label>ห้องเรียน (ไม่บังคับ)</label><input type="text" id="fr" placeholder="เช่น อาคาร 4 ห้อง 502">
+<label>วันที่เรียน</label><div class="days" id="fd"></div>
+<label>เวลาเริ่มเรียน</label><input type="time" id="ft" value="09:00">
+<label>เตือนก่อนเริ่มเรียน</label>
+<select id="fl"><option value="1">1 นาที</option><option value="5">5 นาที</option><option value="10" selected>10 นาที</option><option value="15">15 นาที</option><option value="30">30 นาที</option><option value="60">1 ชั่วโมง</option></select>
+<label>สี</label><div class="cols" id="fc"></div>
+<div class="bar"><button class="btn ghost" id="cancel">ยกเลิก</button><button class="btn" id="save">บันทึกวิชา</button></div>
+</div></div>
+
+<div id="alert" role="alertdialog" aria-live="assertive">
+<div class="k" id="ak"></div><div class="big" id="an"></div><div class="info" id="ai"></div><div class="cdn" id="ac"></div>
+<div class="acts"><button class="s" id="snooze">เตือนอีก 2 นาที</button><button id="ok">รับทราบ</button></div>
+</div>
+
+<script>
+const DN=['อา','จ','อ','พ','พฤ','ศ','ส'],COLS=['#5b4bff','#e8365d','#0f9d82','#f08a00','#1f7ae0','#b5379c'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let items=[],fired=new Set(),al=null,snoozeUntil=0,fDays=[],fCol=COLS[0],audio=null;
+try{items=JSON.parse(localStorage.getItem('classes')||'null')||[]}catch(e){}
+if(!items.length&&!(function(){try{return localStorage.getItem('seeded')}catch(e){return 0}})()){
+ items=[{id:1,name:'คณิตศาสตร์',room:'ห้อง 301',days:[1,3],time:'09:00',lead:10,color:COLS[0]},{id:2,name:'ภาษาอังกฤษ',room:'ห้อง 205',days:[1,2,4],time:'13:00',lead:10,color:COLS[1]}];
+ try{localStorage.setItem('seeded','1')}catch(e){}save();
+}
+function save(){try{localStorage.setItem('classes',JSON.stringify(items))}catch(e){}syncNative()}
+const pad=n=>String(n).padStart(2,'0');
+function nextStart(it,now){for(let d=0;d<8;d++){const t=new Date(now);t.setDate(t.getDate()+d);if(!it.days.includes(t.getDay()))continue;const [h,m]=it.time.split(':');t.setHours(+h,+m,0,0);if(t>now)return t}return null}
+function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
+ if(d)return d+' วัน '+h+' ชม.';if(h)return h+' ชม. '+pad(m)+' น. '+pad(x)+' วิ';return pad(m)+':'+pad(x)}
+function nextAll(now){return items.map(it=>({it,t:nextStart(it,now)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)}
+function beep(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+ [0,.25,.5].forEach(o=>{const s=audio.createOscillator(),g=audio.createGain();s.type='square';s.frequency.value=o==.25?1100:880;g.gain.value=.15;s.connect(g);g.connect(audio.destination);s.start(audio.currentTime+o);s.stop(audio.currentTime+o+.18)})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function fire(it,start){al={it,start:+start};$('alert').style.setProperty('--c',it.color);$('an').textContent=it.name;
+ $('ai').textContent=(it.room?it.room+' • ':'')+'เริ่ม '+it.time+' น.';$('alert').classList.add('on');beep();
+ try{if(window.Notification&&Notification.permission==='granted')new Notification('คาบต่อไป: '+it.name,{body:'เริ่ม '+it.time+' น. '+(it.room||'')})}catch(e){}}
+function tick(){const now=new Date();$('clock').textContent=now.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+ const list=nextAll(now);
+ if(!al&&+now>=snoozeUntil){for(const {it,t} of list){const key=it.id+'-'+t.toDateString();if(!fired.has(key)&&t-now<=it.lead*60000){fired.add(key);fire(it,t);break}}}
+ if(al){const r=al.start-now;$('ak').textContent=r>0?'คาบต่อไปคือ':'ถึงเวลาเรียนแล้ว!';$('ac').textContent=r>0?'อีก '+fmt(r):'เข้าเรียนเดี๋ยวนี้!';
+  if(Math.floor(now/1000)%4===0)beep();}
+ const h=$('hero');
+ if(!list.length)h.innerHTML='<div class="empty">ยังไม่มีวิชา<br>กด “เพิ่มวิชา” เพื่อเริ่มตั้งตารางเรียน</div>';
+ else{const {it,t}=list[0];h.innerHTML='<div class="hero" style="--c:'+it.color+'"><small>คาบต่อไป</small><h2>'+esc(it.name)+'</h2><div class="meta">'+DN[t.getDay()]+' '+it.time+' น.'+(it.room?' • '+esc(it.room):'')+'</div><div class="cd">อีก '+fmt(t-now)+'</div></div>'}}
+function render(){const now=new Date(),dow=now.getDay();
+ const td=items.filter(i=>i.days.includes(dow)).sort((a,b)=>a.time.localeCompare(b.time));
+ $('today').innerHTML=td.length?td.map(i=>row(i,false)).join(''):'<div class="empty">วันนี้ไม่มีเรียน</div>';
+ $('all').innerHTML=items.length?items.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(i=>row(i,true)).join(''):'';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{items=items.filter(i=>i.id!=b.dataset.del);save();render();tick()});tick()}
+function row(i,del){return '<div class="row" style="--c:'+i.color+'"><div class="dot"></div><div class="t">'+i.time+'</div><div class="n"><b>'+esc(i.name)+'</b><span>'+i.days.slice().sort().map(d=>DN[d]).join(' ')+' • เตือนก่อน '+i.lead+' นาที'+(i.room?' • '+esc(i.room):'')+'</span></div>'+(del?'<button class="x" aria-label="ลบ" data-del="'+i.id+'">×</button>':'')+'</div>'}
+$('fd').innerHTML=DN.map((d,i)=>'<button data-d="'+i+'">'+d+'</button>').join('');
+$('fd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.d;fDays=fDays.includes(d)?fDays.filter(x=>x!=d):[...fDays,d];b.classList.toggle('on')};
+$('fc').innerHTML=COLS.map((c,i)=>'<button style="--c:'+c+'" data-c="'+c+'" class="'+(i?'':'on')+'" aria-label="สี"></button>').join('');
+$('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;fCol=b.dataset.c;[...$('fc').children].forEach(x=>x.classList.toggle('on',x===b))};
+$('add').onclick=()=>{$('modal').classList.add('on')};
+$('cancel').onclick=()=>$('modal').classList.remove('on');
+$('save').onclick=()=>{const n=$('fn').value.trim();if(!n){$('fn').focus();return}if(!fDays.length){$('fd').scrollIntoView();return}
+ items.push({id:Date.now(),name:n,room:$('fr').value.trim(),days:fDays,time:$('ft').value||'09:00',lead:+$('fl').value,color:fCol});
+ save();$('fn').value='';$('fr').value='';fDays=[];[...$('fd').children].forEach(b=>b.classList.remove('on'));$('modal').classList.remove('on');render()};
+$('ok').onclick=()=>{al=null;$('alert').classList.remove('on')};
+$('snooze').onclick=()=>{if(al){const it=al.it,s=al.start;fired.delete(it.id+'-'+new Date(s).toDateString());}al=null;snoozeUntil=Date.now()+120000;$('alert').classList.remove('on')};
+$('test').onclick=()=>{const l=nextAll(new Date())[0];fire(l?l.it:{name:'ตัวอย่างวิชา',room:'ห้อง 101',time:'09:00',color:COLS[0]},l?l.t:new Date(Date.now()+10*60000))};
+$('perm').onclick=()=>{try{Notification.requestPermission().then(p=>{$('perm').textContent=p==='granted'?'เปิดแจ้งเตือนแล้ว ✓':'เบราว์เซอร์ไม่อนุญาต'})}catch(e){$('perm').textContent='อุปกรณ์นี้ไม่รองรับ'}};
+document.addEventListener('pointerdown',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}},{once:true});
+var LN=null,NATIVE=false;
+try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());if(NATIVE)LN=Capacitor.Plugins.LocalNotifications}catch(e){}
+async function syncNative(){if(!LN)return;try{
+ const p=await LN.getPending();if(p.notifications.length)await LN.cancel({notifications:p.notifications});
+ const list=[];
+ for(const it of items){const [h,m]=it.time.split(':').map(Number);
+  for(const d of it.days){let tot=h*60+m-it.lead,wd=d;if(tot<0){tot+=1440;wd=(d+6)%7}
+   list.push({id:(it.id%1000000)*10+d,title:'⏰ คาบต่อไป: '+it.name,body:'เริ่ม '+it.time+' น.'+(it.room?' • '+it.room:'')+' (อีก '+it.lead+' นาที)',largeBody:it.name+'\nเริ่ม '+it.time+' น.'+(it.room?'\n'+it.room:'')+'\nอีก '+it.lead+' นาที',channelId:'class',schedule:{on:{weekday:wd+1,hour:Math.floor(tot/60),minute:tot%60},allowWhileIdle:true},extra:{itemId:it.id}})}}
+ if(list.length)await LN.schedule({notifications:list});
+}catch(e){}}
+if(NATIVE){
+ $('note').textContent='แจ้งเตือนทำงานเองแม้ปิดแอป และไม่ต้องใช้เน็ต';$('perm').style.display='none';
+ $('test').onclick=async()=>{try{await LN.schedule({notifications:[{id:999999,title:'⏰ คาบต่อไป: ตัวอย่างวิชา',body:'เริ่มอีก 10 นาที',channelId:'class',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});$('test').textContent='จะเตือนใน 5 วินาที ลองกด Home ดู';setTimeout(()=>$('test').textContent='ทดสอบแจ้งเตือน',7000)}catch(e){}};
+ (async()=>{try{await LN.createChannel({id:'class',name:'แจ้งเตือนคาบเรียน',importance:5,visibility:1,vibration:true,lights:true});
+  await LN.requestPermissions();
+  try{const x=await LN.checkExactNotificationSetting();if(x.exact_alarm!=='granted')await LN.changeExactNotificationSetting()}catch(e){}}catch(e){}
+  LN.addListener('localNotificationActionPerformed',n=>{const it=items.find(i=>i.id==(n.notification.extra||{}).itemId);if(!it)return;
+   let t=nextStart(it,new Date());if(!t||t-Date.now()>it.lead*60000+3600000)t=new Date();fire(it,t)});
+  syncNative()})();
+}
+render();setInterval(tick,1000);
+</script>
+</body>
+</html>
