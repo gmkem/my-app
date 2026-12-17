@@ -137,12 +137,15 @@ $('pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   const U=p=>new URL(p,location.href).href,t0=Date.now();let last='เริ่มโหลด';
   const say=m=>{last=m;$('im').textContent=m+' ('+Math.round((Date.now()-t0)/1000)+' วิ)'},tk=setInterval(()=>say(last),1000);
   try{
-   for(const [p,nm] of [['ocr/worker.min.js','ตัวสั่งงาน'],['ocr/core/tesseract-core-simd-lstm.wasm.js','แกน OCR'],['ocr/lang/tha.traineddata.gz','ข้อมูลภาษาไทย']]){
+   for(const [p,nm] of [['ocr/worker.min.js','ตัวสั่งงาน'],['ocr/core/tesseract-core-simd-lstm.wasm.js','แกน OCR']]){
     st='ตรวจไฟล์ '+nm;say('ตรวจไฟล์ '+nm);const r=await fetch(U(p));if(!r.ok)throw new Error('ไม่พบไฟล์ '+p+' (HTTP '+r.status+') แปลว่าไฟล์ OCR ไม่ได้ถูกรวมใน APK');try{r.body&&r.body.cancel()}catch(e){}}
+   st='ตรวจไฟล์ ข้อมูลภาษาไทย';say(st);let gz=false,lr=await fetch(U('ocr/lang/tha.traineddata'));
+   if(!lr.ok){gz=true;lr=await fetch(U('ocr/lang/tha.traineddata.gz'));if(!lr.ok)throw new Error('ไม่พบไฟล์ภาษาไทยในแอป (ลองทั้ง .traineddata และ .gz ได้ HTTP '+lr.status+')')}
+   try{lr.body&&lr.body.cancel()}catch(e){}
    st='เปิด Web Worker';say('เปิด Web Worker');
    await new Promise((ok,no)=>{const t=new Worker(U('ocr/worker.min.js'));t.onerror=e=>{t.terminate();no(new Error('เปิด Web Worker ไม่ได้: '+(e.message||'ไม่ทราบสาเหตุ')))};setTimeout(()=>{t.terminate();ok()},1500)});
    st='โหลดตัวอ่านภาษาไทย';
-   w=await Promise.race([Tesseract.createWorker('tha',1,{workerPath:U('ocr/worker.min.js'),corePath:U('ocr/core/'),langPath:U('ocr/lang'),gzip:true,workerBlobURL:false,logger:m=>say(m.status+' '+Math.round((m.progress||0)*100)+'%')}),new Promise((_,no)=>setTimeout(()=>no(new Error('โหลดนานเกิน 120 วินาที ค้างที่: '+last)),120000))]);
+   w=await Promise.race([Tesseract.createWorker('tha',1,{workerPath:U('ocr/worker.min.js'),corePath:U('ocr/core/'),langPath:U('ocr/lang'),gzip:gz,workerBlobURL:false,logger:m=>say(m.status+' '+Math.round((m.progress||0)*100)+'%')}),new Promise((_,no)=>setTimeout(()=>no(new Error('โหลดนานเกิน 120 วินาที ค้างที่: '+last)),120000))]);
   }finally{clearInterval(tk)}
   await w.setParameters({tessedit_pageseg_mode:'6'});
   const rc=async(x0,y0,x1,y1)=>{const cw=(x1-x0)*2,ch=(y1-y0)*2,cc=document.createElement('canvas');cc.width=cw;cc.height=ch;const g=cc.getContext('2d');g.filter='grayscale(1) contrast(1.5)';g.drawImage(c,x0,y0,x1-x0,y1-y0,0,0,cw,ch);return (await w.recognize(cc)).data.text};
