@@ -1,0 +1,516 @@
+//// FILE: AlarmActivity.java
+package com.classalert.app;
+import android.app.Activity;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.WindowManager;
+import org.json.JSONObject;
+
+public class AlarmActivity extends Activity {
+  static Activity cur;
+  @Override protected void onCreate(Bundle b){
+    super.onCreate(b);cur=this;
+    if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+    JSONObject it;try{it=new JSONObject(getIntent().getStringExtra("item"));}catch(Exception e){it=new JSONObject();}
+    final JSONObject item=it;final long start=getIntent().getLongExtra("start",System.currentTimeMillis());
+    setContentView(AlarmUi.build(this,item,start,()->{AlarmService.stopNow();finish();},()->{Alarms.snooze(this,item,start);AlarmService.stopNow();finish();}));
+  }
+  @Override protected void onDestroy(){if(cur==this)cur=null;super.onDestroy();}
+}
+
+//// FILE: AlarmReceiver.java
+package com.classalert.app;
+import android.content.*;
+import android.os.Build;
+import org.json.JSONObject;
+
+public class AlarmReceiver extends BroadcastReceiver {
+  @Override public void onReceive(Context c,Intent i){
+    JSONObject it;try{it=new JSONObject(i.getStringExtra("item"));}catch(Exception e){it=new JSONObject();}
+    if("quiet".equals(it.optString("style"))){Notify.post(c,it,i.getLongExtra("start",0));}
+    else{
+      Intent s=new Intent(c,AlarmService.class).putExtras(i);
+      try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(s);else c.startService(s);}catch(Exception e){}
+    }
+    int day=i.getIntExtra("day",-1);
+    if(day>=0)Alarms.arm(c,it,day);
+  }
+}
+
+//// FILE: AlarmService.java
+package com.classalert.app;
+import android.app.*;
+import android.content.*;
+import android.content.pm.ServiceInfo;
+import android.graphics.PixelFormat;
+import android.media.MediaPlayer;
+import android.os.*;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import org.json.JSONObject;
+
+public class AlarmService extends Service {
+  static AlarmService inst;
+  MediaPlayer mp;Vibrator vib;WindowManager wm;View ov;PowerManager.WakeLock wl;JSONObject item=new JSONObject();long start;
+  final Handler h=new Handler(Looper.getMainLooper());Runnable closer;
+
+  @Override public IBinder onBind(Intent i){return null;}
+
+  @Override public int onStartCommand(Intent i,int flags,int id){
+    inst=this;cleanup();
+    try{item=new JSONObject(i.getStringExtra("item"));}catch(Exception e){item=new JSONObject();}
+    start=i.getLongExtra("start",System.currentTimeMillis());
+    final boolean full=!"card".equals(item.optString("style","full"));
+    Intent ai=new Intent(this,AlarmActivity.class).putExtra("item",item.toString()).putExtra("start",start).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+    PendingIntent pi=PendingIntent.getActivity(this,1,ai,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+    Notification.Builder b;
+    if(Build.VERSION.SDK_INT>=26){
+      String cid=full?"alarm2":"card1";
+      NotificationChannel ch=new NotificationChannel(cid,full?"เตือนเต็มจอ":"การ์ดเตือน",full?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_LOW);
+      ch.setSound(null,null);ch.enableVibration(false);ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);nm.createNotificationChannel(ch);
+      b=new Notification.Builder(this,cid);
+    }else b=new Notification.Builder(this);
+    String room=item.optString("room","");
+    b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(item.optString("label","")+" "+item.optString("name",""))
+     .setContentText("เริ่ม "+item.optString("time","")+" น."+(room.isEmpty()?"":" • "+room))
+     .setCategory(Notification.CATEGORY_REMINDER).setOngoing(true).setContentIntent(pi);
+    if(full)b.setFullScreenIntent(pi,true);
+    Notification n=b.build();
+    if(Build.VERSION.SDK_INT>=29)startForeground(1001,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);else startForeground(1001,n);
+
+    boolean canOv=Settings.canDrawOverlays(this);
+    if(!full&&!canOv){Notify.post(this,item,start);stopForeground(true);stopSelf();inst=null;return START_NOT_STICKY;}
+    if(full){
+      try{
+        PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
+        wl=pm.newWakeLock(PowerManager.FULL_WAKE_LOCK|PowerManager.ACQUIRE_CAUSES_WAKEUP|PowerManager.ON_AFTER_RELEASE,"classalert:alarm");wl.acquire(60000);
+      }catch(Exception e){}
+      Sound.boost(this);
+    }
+    mp=Sound.start(this,item.optString("sound","quiet"),full);
+    if(item.optBoolean("vibrate",true)){
+      try{
+        vib=(Vibrator)getSystemService(VIBRATOR_SERVICE);long[] pat=full?new long[]{0,500,300,500,300,800,1200}:new long[]{0,350,200,350};
+        if(Build.VERSION.SDK_INT>=26)vib.vibrate(VibrationEffect.createWaveform(pat,full?0:-1),Sound.attrs());else vib.vibrate(pat,full?0:-1);
+      }catch(Exception e){}
+    }
+    boolean shown=false;
+    if(canOv){
+      try{
+        wm=(WindowManager)getSystemService(WINDOW_SERVICE);
+        final JSONObject it=item;final long st=start;
+        Runnable ok=()->stopAll(),sz=()->{Alarms.snooze(this,it,st);stopAll();};
+        int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp;
+        if(full){
+          ov=AlarmUi.build(this,it,st,ok,sz);
+          lp=new WindowManager.LayoutParams(-1,-1,type,WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT);
+        }else{
+          ov=AlarmUi.card(this,it,st,ok,sz);
+          lp=new WindowManager.LayoutParams(-1,-2,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+          lp.gravity=Gravity.TOP;lp.y=AlarmUi.dp(this,30);
+        }
+        wm.addView(ov,lp);shown=true;
+      }catch(Exception e){ov=null;}
+    }
+    if(!shown&&full){try{startActivity(ai);}catch(Exception e){}}
+    int ac=item.optInt("autoClose",0);
+    if(ac>0){closer=()->stopAll();h.postDelayed(closer,ac*1000L);}
+    return START_NOT_STICKY;
+  }
+
+  void cleanup(){
+    if(closer!=null){h.removeCallbacks(closer);closer=null;}
+    Sound.stop(mp);mp=null;
+    try{if(vib!=null)vib.cancel();}catch(Exception e){}
+    try{if(ov!=null&&wm!=null)wm.removeView(ov);}catch(Exception e){}
+    ov=null;
+    try{if(wl!=null&&wl.isHeld())wl.release();}catch(Exception e){}
+  }
+  void stopAll(){
+    cleanup();
+    try{if(AlarmActivity.cur!=null)AlarmActivity.cur.finish();}catch(Exception e){}
+    stopForeground(true);stopSelf();inst=null;
+  }
+  static void stopNow(){if(inst!=null)inst.stopAll();}
+  @Override public void onDestroy(){cleanup();super.onDestroy();}
+}
+
+//// FILE: AlarmUi.java
+package com.classalert.app;
+import android.content.Context;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.widget.*;
+import org.json.JSONObject;
+import java.io.File;
+
+public class AlarmUi {
+  static int dp(Context c,int v){return (int)(v*c.getResources().getDisplayMetrics().density);}
+  static int parse(String s){try{return Color.parseColor(s);}catch(Exception e){return Color.parseColor("#3a5bff");}}
+  static TextView tv(Context c,String t,int sp,boolean bold){
+    TextView v=new TextView(c);v.setText(t);v.setTextColor(Color.WHITE);v.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);v.setGravity(Gravity.CENTER);
+    if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+  }
+  static Button btn(Context c,String t,int bg,int fg,int sp,int r){
+    Button b=new Button(c);b.setText(t);b.setTextColor(fg);b.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setAllCaps(false);
+    b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
+    GradientDrawable g=new GradientDrawable();g.setColor(bg);g.setCornerRadius(dp(c,r));b.setBackground(g);return b;
+  }
+  static String fmt(long ms){
+    long s=Math.max(0,ms/1000),h=s/3600,m=s%3600/60,x=s%60;
+    return h>0?String.format("%d:%02d:%02d",h,m,x):String.format("%02d:%02d",m,x);
+  }
+  static Bitmap img(Context c,String name){
+    if(name==null||name.isEmpty())return null;
+    try{
+      File f=new File(c.getFilesDir(),"images/"+name);if(!f.exists())return null;
+      BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),o);
+      int s=1;while(o.outWidth/s>1400)s*=2;
+      o=new BitmapFactory.Options();o.inSampleSize=s;return BitmapFactory.decodeFile(f.getPath(),o);
+    }catch(Throwable e){return null;}
+  }
+  static void live(final View root,final Runnable r){
+    final Handler h=new Handler(Looper.getMainLooper());
+    final Runnable t=new Runnable(){@Override public void run(){r.run();h.postDelayed(this,1000);}};
+    t.run();
+    root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+      @Override public void onViewAttachedToWindow(View v){}
+      @Override public void onViewDetachedFromWindow(View v){h.removeCallbacks(t);}});
+  }
+  static String info(JSONObject it){
+    String room=it.optString("room",""),t=it.optString("teacher","");
+    return (room.isEmpty()?"":room)+(room.isEmpty()||t.isEmpty()?"":" • ")+t;
+  }
+
+  // หน้าต่างเต็มจอ
+  static View build(Context c,JSONObject it,final long start,final Runnable ok,final Runnable snooze){
+    int col=parse(it.optString("color"));
+    FrameLayout root=new FrameLayout(c);root.setBackgroundColor(col);
+    Bitmap bm=img(c,it.optString("image",""));
+    if(bm!=null){
+      ImageView iv=new ImageView(c);iv.setImageBitmap(bm);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);root.addView(iv,new FrameLayout.LayoutParams(-1,-1));
+      View sc=new View(c);sc.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x55000000,0xCC000000}));root.addView(sc,new FrameLayout.LayoutParams(-1,-1));
+    }
+    LinearLayout ct=new LinearLayout(c);ct.setOrientation(LinearLayout.VERTICAL);ct.setGravity(Gravity.CENTER_HORIZONTAL);
+    ct.setPadding(dp(c,24),dp(c,56),dp(c,24),dp(c,36));
+    final String label=it.optString("label","คาบต่อไปคือ");
+    final TextView k=tv(c,label,22,false);
+    TextView n=tv(c,it.optString("name","วิชา"),72,true);n.setShadowLayer(18,0,6,0x66000000);n.setMaxLines(3);
+    if(Build.VERSION.SDK_INT>=26)n.setAutoSizeTextTypeUniformWithConfiguration(28,110,2,TypedValue.COMPLEX_UNIT_SP);
+    String inf=info(it);
+    TextView in=tv(c,(inf.isEmpty()?"":inf+"\n")+"เริ่ม "+it.optString("time","")+" น.",22,false);
+    final TextView cd=tv(c,"",54,true);
+    AlphaAnimation a=new AlphaAnimation(1f,0.55f);a.setDuration(800);a.setRepeatMode(Animation.REVERSE);a.setRepeatCount(Animation.INFINITE);cd.startAnimation(a);
+    ct.addView(k,new LinearLayout.LayoutParams(-1,-2));
+    ct.addView(n,new LinearLayout.LayoutParams(-1,0,1f));
+    ct.addView(in,new LinearLayout.LayoutParams(-1,-2));
+    LinearLayout.LayoutParams cl=new LinearLayout.LayoutParams(-1,-2);cl.topMargin=dp(c,14);ct.addView(cd,cl);
+    LinearLayout row=new LinearLayout(c);
+    Button b1=btn(c,"รับทราบ",Color.WHITE,Color.BLACK,18,18),b2=btn(c,"เตือนอีก 2 นาที",0x33FFFFFF,Color.WHITE,18,18);
+    LinearLayout.LayoutParams p1=new LinearLayout.LayoutParams(0,dp(c,62),1f),p2=new LinearLayout.LayoutParams(0,dp(c,62),1f);
+    p1.leftMargin=dp(c,6);p2.rightMargin=dp(c,6);row.addView(b2,p2);row.addView(b1,p1);
+    LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,-2);rl.topMargin=dp(c,26);ct.addView(row,rl);
+    root.addView(ct,new FrameLayout.LayoutParams(-1,-1));
+    b1.setOnClickListener(v->ok.run());b2.setOnClickListener(v->snooze.run());
+    live(root,()->{long d=start-System.currentTimeMillis();k.setText(d>0?label:"ถึงเวลาแล้ว!");cd.setText(d>0?"อีก "+fmt(d):"เริ่มแล้ว");});
+    return root;
+  }
+
+  // การ์ดลอยด้านบน (ไม่รบกวนมาก)
+  static View card(Context c,JSONObject it,final long start,final Runnable ok,final Runnable snooze){
+    int col=parse(it.optString("color"));
+    FrameLayout wrap=new FrameLayout(c);wrap.setPadding(dp(c,12),0,dp(c,12),0);
+    LinearLayout card=new LinearLayout(c);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(c,18),dp(c,14),dp(c,18),dp(c,14));
+    GradientDrawable bg=new GradientDrawable();bg.setColor(0xF2121626);bg.setCornerRadius(dp(c,24));bg.setStroke(dp(c,2),col);card.setBackground(bg);
+    final String label=it.optString("label","คาบต่อไปคือ");
+    TextView k=tv(c,label,12,false);k.setGravity(Gravity.START);k.setTextColor(0xFFB8BFD8);
+    TextView n=tv(c,it.optString("name",""),22,true);n.setGravity(Gravity.START);
+    final TextView cd=tv(c,"",14,false);cd.setGravity(Gravity.START);cd.setTextColor(0xFFD7DBEC);
+    final String head=(info(it).isEmpty()?"":info(it)+" • ")+"เริ่ม "+it.optString("time","")+" น. • ";
+    card.addView(k);card.addView(n);card.addView(cd);
+    LinearLayout row=new LinearLayout(c);
+    Button b1=btn(c,"ปิด",Color.WHITE,Color.BLACK,14,14),b2=btn(c,"เลื่อน 2 นาที",0x22FFFFFF,Color.WHITE,14,14);
+    LinearLayout.LayoutParams p1=new LinearLayout.LayoutParams(0,dp(c,42),1f),p2=new LinearLayout.LayoutParams(0,dp(c,42),1f);
+    p1.leftMargin=dp(c,6);p2.rightMargin=dp(c,6);row.addView(b2,p2);row.addView(b1,p1);
+    LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,-2);rl.topMargin=dp(c,10);card.addView(row,rl);
+    wrap.addView(card,new FrameLayout.LayoutParams(-1,-2));
+    b1.setOnClickListener(v->ok.run());b2.setOnClickListener(v->snooze.run());
+    live(wrap,()->{long d=start-System.currentTimeMillis();cd.setText(head+(d>0?"อีก "+fmt(d):"ถึงเวลาแล้ว"));});
+    return wrap;
+  }
+}
+
+//// FILE: Alarms.java
+package com.classalert.app;
+import android.app.*;
+import android.content.*;
+import org.json.*;
+import java.util.*;
+
+public class Alarms {
+  static JSONArray list(Context c){try{return new JSONArray(c.getSharedPreferences("alarms",0).getString("list","[]"));}catch(Exception e){return new JSONArray();}}
+  static void save(Context c,String json){c.getSharedPreferences("alarms",0).edit().putString("list",json).apply();}
+  static int code(JSONObject it,int day){return (int)((it.optLong("id")%1000000)*10+day);}
+  static PendingIntent pi(Context c,int code,Intent i){return PendingIntent.getBroadcast(c,code,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
+  static Intent intent(Context c,JSONObject it,int day,long start){return new Intent(c,AlarmReceiver.class).putExtra("item",it.toString()).putExtra("day",day).putExtra("start",start);}
+  static long nextStart(int day,String time,int lead){
+    String[] p=time.split(":");int h=Integer.parseInt(p[0]),m=Integer.parseInt(p[1]);long now=System.currentTimeMillis();
+    for(int d=0;d<=7;d++){
+      Calendar t=Calendar.getInstance();t.add(Calendar.DAY_OF_YEAR,d);
+      if(t.get(Calendar.DAY_OF_WEEK)-1!=day)continue;
+      t.set(Calendar.HOUR_OF_DAY,h);t.set(Calendar.MINUTE,m);t.set(Calendar.SECOND,0);t.set(Calendar.MILLISECOND,0);
+      if(t.getTimeInMillis()-lead*60000L>now+1000)return t.getTimeInMillis();
+    }
+    return 0;
+  }
+  static void set(Context c,int code,long trigger,Intent i){
+    AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
+    PendingIntent show=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    try{am.setAlarmClock(new AlarmManager.AlarmClockInfo(trigger,show),pi(c,code,i));}
+    catch(Exception e){try{am.set(AlarmManager.RTC_WAKEUP,trigger,pi(c,code,i));}catch(Exception e2){}}
+  }
+  static void arm(Context c,JSONObject it,int day){
+    int lead=it.optInt("lead",10);long s=nextStart(day,it.optString("time","08:30"),lead);
+    if(s==0)return;
+    set(c,code(it,day),s-lead*60000L,intent(c,it,day,s));
+  }
+  static void armAll(Context c){
+    JSONArray a=list(c);
+    for(int i=0;i<a.length();i++){JSONObject it=a.optJSONObject(i);if(it==null)continue;JSONArray d=it.optJSONArray("days");for(int j=0;d!=null&&j<d.length();j++)arm(c,it,d.optInt(j));}
+  }
+  static void cancelAll(Context c){
+    AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);JSONArray a=list(c);
+    for(int i=0;i<a.length();i++){JSONObject it=a.optJSONObject(i);if(it==null)continue;JSONArray d=it.optJSONArray("days");
+      for(int j=0;d!=null&&j<d.length();j++)am.cancel(pi(c,code(it,d.optInt(j)),new Intent(c,AlarmReceiver.class)));}
+  }
+  static void once(Context c,JSONObject it,long startMs,long triggerMs){set(c,99999999,triggerMs,intent(c,it,-1,startMs));}
+  static void snooze(Context c,JSONObject it,long start){once(c,it,start,System.currentTimeMillis()+120000);}
+}
+
+//// FILE: BootReceiver.java
+package com.classalert.app;
+import android.content.*;
+
+public class BootReceiver extends BroadcastReceiver {
+  @Override public void onReceive(Context c,Intent i){Alarms.armAll(c);}
+}
+
+//// FILE: MainActivity.java
+package com.classalert.app;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+  @Override public void onCreate(Bundle b){
+    super.onCreate(b);
+    getBridge().getWebView().addJavascriptInterface(new NativeApi(this),"Native");
+    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED)
+      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);
+  }
+}
+
+//// FILE: NativeApi.java
+package com.classalert.app;
+import android.app.Activity;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+
+public class NativeApi {
+  final Activity act;static MediaPlayer prev;
+  NativeApi(Activity a){act=a;}
+
+  @JavascriptInterface public void schedule(String json){
+    Alarms.cancelAll(act);Alarms.save(act,json);Alarms.armAll(act);
+  }
+  @JavascriptInterface public void test(String itemJson){
+    try{long now=System.currentTimeMillis();Alarms.once(act,new JSONObject(itemJson),now+10*60000L,now+5000);}catch(Exception e){}
+  }
+  @JavascriptInterface public String saveSound(String name,String b64){
+    try{
+      String safe=name.replaceAll("[^A-Za-z0-9._\\-]","_");if(safe.isEmpty())safe="sound";
+      File d=new File(act.getFilesDir(),"sounds");d.mkdirs();
+      FileOutputStream o=new FileOutputStream(new File(d,safe));o.write(Base64.decode(b64,Base64.DEFAULT));o.close();
+      return safe;
+    }catch(Exception e){return "";}
+  }
+  @JavascriptInterface public String saveImage(String name,String b64){
+    try{
+      String safe=name.replaceAll("[^A-Za-z0-9._\\-]","_");
+      File d=new File(act.getFilesDir(),"images");d.mkdirs();
+      FileOutputStream o=new FileOutputStream(new File(d,safe));o.write(Base64.decode(b64,Base64.DEFAULT));o.close();
+      return safe;
+    }catch(Exception e){return "";}
+  }
+  @JavascriptInterface public void deleteImage(String name){try{new File(new File(act.getFilesDir(),"images"),name).delete();}catch(Exception e){}}
+  @JavascriptInterface public void deleteSound(String name){try{new File(new File(act.getFilesDir(),"sounds"),name).delete();}catch(Exception e){}}
+  @JavascriptInterface public void preview(String sound){
+    stopPreview();Sound.boost(act);prev=Sound.start(act,sound,false);
+  }
+  @JavascriptInterface public void stopPreview(){Sound.stop(prev);prev=null;}
+  @JavascriptInterface public String status(){
+    try{
+      JSONObject o=new JSONObject();
+      o.put("overlay",Settings.canDrawOverlays(act));
+      NotificationManager nm=(NotificationManager)act.getSystemService(Context.NOTIFICATION_SERVICE);
+      o.put("fullscreen",Build.VERSION.SDK_INT<34||nm.canUseFullScreenIntent());
+      o.put("notif",nm.areNotificationsEnabled());
+      PowerManager pm=(PowerManager)act.getSystemService(Context.POWER_SERVICE);
+      o.put("battery",pm.isIgnoringBatteryOptimizations(act.getPackageName()));
+      return o.toString();
+    }catch(Exception e){return "{}";}
+  }
+  @JavascriptInterface public void openSetting(final String w){
+    act.runOnUiThread(()->{
+      try{
+        String pkg=act.getPackageName();Uri u=Uri.parse("package:"+pkg);Intent i;
+        switch(w){
+          case "overlay":i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,u);break;
+          case "fullscreen":i=new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,u);break;
+          case "battery":i=new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,u);break;
+          default:i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,pkg);
+        }
+        act.startActivity(i);
+      }catch(Exception e){
+        try{act.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+act.getPackageName())));}catch(Exception e2){}
+      }
+    });
+  }
+}
+
+//// FILE: Notify.java
+package com.classalert.app;
+import android.app.*;
+import android.content.*;
+import android.os.Build;
+import org.json.JSONObject;
+
+public class Notify {
+  static void post(Context c,JSONObject it,long start){
+    NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
+    boolean v=it.optBoolean("vibrate",true);
+    Notification.Builder b;
+    if(Build.VERSION.SDK_INT>=26){
+      String id=v?"q_v":"q_n";
+      NotificationChannel ch=new NotificationChannel(id,v?"แจ้งเตือนเงียบ (สั่น)":"แจ้งเตือนเงียบ",NotificationManager.IMPORTANCE_HIGH);
+      ch.setSound(null,null);ch.enableVibration(v);if(v)ch.setVibrationPattern(new long[]{0,350,200,350});
+      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);nm.createNotificationChannel(ch);
+      b=new Notification.Builder(c,id);
+    }else{b=new Notification.Builder(c);b.setPriority(Notification.PRIORITY_HIGH);if(v)b.setVibrate(new long[]{0,350,200,350});}
+    PendingIntent pi=PendingIntent.getActivity(c,2,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    String room=it.optString("room","");
+    b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(it.optString("label","ถัดไป")+" "+it.optString("name",""))
+     .setContentText("เริ่ม "+it.optString("time","")+" น."+(room.isEmpty()?"":" • "+room))
+     .setContentIntent(pi).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER);
+    int ac=it.optInt("autoClose",0);if(Build.VERSION.SDK_INT>=26&&ac>0)b.setTimeoutAfter(ac*1000L);
+    try{nm.notify((int)(it.optLong("id")%100000)+1,b.build());}catch(Exception e){}
+  }
+}
+
+//// FILE: Sound.java
+package com.classalert.app;
+import android.content.Context;
+import android.content.res.AssetFileDescriptor;
+import android.media.*;
+import java.io.File;
+
+public class Sound {
+  static AudioAttributes attrs(){return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();}
+  static MediaPlayer start(Context c,String s,boolean loop){
+    if("quiet".equals(s))return null;
+    MediaPlayer mp=new MediaPlayer();
+    try{
+      mp.setAudioAttributes(attrs());
+      if(s!=null&&s.startsWith("custom:")){mp.setDataSource(new File(c.getFilesDir(),"sounds/"+s.substring(7)).getPath());}
+      else{
+        int id=c.getResources().getIdentifier(s==null||s.isEmpty()?"bell":s,"raw",c.getPackageName());
+        AssetFileDescriptor a=c.getResources().openRawResourceFd(id);
+        mp.setDataSource(a.getFileDescriptor(),a.getStartOffset(),a.getLength());a.close();
+      }
+      mp.setLooping(loop);mp.prepare();mp.start();return mp;
+    }catch(Exception e){
+      try{
+        mp.reset();mp.setAudioAttributes(attrs());
+        mp.setDataSource(c,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        mp.setLooping(loop);mp.prepare();mp.start();return mp;
+      }catch(Exception e2){return null;}
+    }
+  }
+  static void stop(MediaPlayer m){try{if(m!=null){m.stop();m.release();}}catch(Exception e){}}
+  static void boost(Context c){
+    try{
+      AudioManager a=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
+      int mx=a.getStreamMaxVolume(AudioManager.STREAM_ALARM),cur=a.getStreamVolume(AudioManager.STREAM_ALARM);
+      if(cur<mx*0.6)a.setStreamVolume(AudioManager.STREAM_ALARM,(int)Math.ceil(mx*0.7),0);
+    }catch(Exception e){}
+  }
+}
+
+//// FILE: icons.py
+import os,shutil
+from PIL import Image,ImageDraw
+base='android/app/src/main/res'
+def default():
+    S=512;im=Image.new('RGBA',(S,S));d=ImageDraw.Draw(im)
+    for y in range(S):
+        t=y/S;d.line([(0,y),(S,y)],fill=(int(12+12*t),int(16+16*t),int(32+34*t),255))
+    g=(212,176,114,255)
+    d.ellipse((92,92,420,420),outline=g,width=16)
+    for k in range(12):
+        import math
+        a=k*math.pi/6;r1,r2=(150,172) if k%3==0 else (162,172)
+        d.line([(256+r1*math.sin(a),256-r1*math.cos(a)),(256+r2*math.sin(a),256-r2*math.cos(a))],fill=g,width=8)
+    d.line([(256,256),(256,156)],fill=g,width=16);d.line([(256,256),(326,296)],fill=g,width=16)
+    d.ellipse((236,236,276,276),fill=g)
+    return im
+src=Image.open('icon.png').convert('RGBA') if os.path.exists('icon.png') else default()
+w,h=src.size;s=min(w,h);l,t=(w-s)//2,(h-s)//2;src=src.crop((l,t,l+s,t+s))
+for d,px in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+    os.makedirs(f'{base}/mipmap-{d}',exist_ok=True)
+    im=src.resize((px,px),Image.LANCZOS)
+    m=Image.new('L',(px,px),0);ImageDraw.Draw(m).rounded_rectangle((0,0,px-1,px-1),radius=px//5,fill=255)
+    a=Image.new('RGBA',(px,px));a.paste(im,(0,0),m);a.save(f'{base}/mipmap-{d}/ic_launcher.png')
+    m=Image.new('L',(px,px),0);ImageDraw.Draw(m).ellipse((0,0,px-1,px-1),fill=255)
+    b=Image.new('RGBA',(px,px));b.paste(im,(0,0),m);b.save(f'{base}/mipmap-{d}/ic_launcher_round.png')
+    fg=f'{base}/mipmap-{d}/ic_launcher_foreground.png'
+    if os.path.exists(fg):os.remove(fg)
+shutil.rmtree(f'{base}/mipmap-anydpi-v26',ignore_errors=True)
+print('icons ok','custom' if os.path.exists('icon.png') else 'default')
+
+//// FILE: patch_manifest.py
+p='android/app/src/main/AndroidManifest.xml'
+s=open(p,encoding='utf-8').read()
+perms=['USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM','POST_NOTIFICATIONS','USE_FULL_SCREEN_INTENT','SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','RECEIVE_BOOT_COMPLETED','VIBRATE','WAKE_LOCK','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']
+comp='''    <receiver android:name=".AlarmReceiver" android:exported="false"/>
+    <receiver android:name=".BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+    <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+    <activity android:name=".AlarmActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleInstance" android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
+'''
+s=s.replace('</application>',comp+'</application>',1)
+s=s.replace('</manifest>',''.join('    <uses-permission android:name="android.permission.%s"/>\n'%x for x in perms)+'</manifest>',1)
+open(p,'w',encoding='utf-8').write(s)
