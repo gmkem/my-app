@@ -15,6 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: App config
+        run: |
+          python3 - <<'PY'
+          open('capacitor.config.json','w',encoding='utf-8').write('{"appId":"com.classalert.app","appName":"แจ้งเตือนตาราง","webDir":"www"}')
+          PY
       - run: npm install
       - name: Bundle offline OCR
         run: |
@@ -24,17 +29,20 @@ jobs:
           gunzip -c node_modules/@tesseract.js-data/tha/4.0.0_best_int/tha.traineddata.gz > www/ocr/lang/tha.traineddata
           ls -la www/ocr/lang www/ocr/core
       - run: npx cap add android
-      - name: Add native alarm code
+      - name: Native code and icons
         run: |
+          python3 -m pip install --break-system-packages pillow || python3 -m pip install pillow
           python3 - <<'PY'
           import re,os
           t=open('native-src.txt',encoding='utf-8').read()
           d='android/app/src/main/java/com/classalert/app'
-          os.makedirs(d,exist_ok=True)
+          os.makedirs(d,exist_ok=True);os.makedirs('tools',exist_ok=True)
           for m in re.finditer(r'//// FILE: (\S+)\n(.*?)(?=//// FILE: |\Z)',t,re.S):
-              open('native_patch.py' if m.group(1).endswith('.py') else d+'/'+m.group(1),'w',encoding='utf-8').write(m.group(2))
+              n=m.group(1)
+              open(('tools/'+n) if n.endswith('.py') else d+'/'+n,'w',encoding='utf-8').write(m.group(2))
           PY
-          python3 native_patch.py
+          python3 tools/patch_manifest.py
+          python3 tools/icons.py
       - name: Make alert sounds
         run: |
           python3 - <<'PY'
@@ -53,6 +61,21 @@ jobs:
           w('alarm',[(1000,.2,1),(0,.1,0),(1000,.2,1),(0,.1,0),(1000,.2,1),(0,.5,0)]*3)
           w('beep',[(1200,.15,1),(0,.15,0)]*4)
           PY
+      - name: Stable signing key
+        run: |
+          base64 -d class.keystore.b64 > class.keystore
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+            signingConfigs {
+              debug {
+                storeFile file("../../class.keystore")
+                storePassword "classalert"
+                keyAlias "classalert"
+                keyPassword "classalert"
+              }
+            }
+          }
+          EOF
       - run: npx cap sync android
       - name: Verify OCR files are inside the app
         run: |
